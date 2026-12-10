@@ -1,72 +1,110 @@
-package get_api_key_test
+package auth
 
 import (
-    "auth"
 	"net/http"
 	"testing"
 )
 
+// Define the error that the package uses
+//var ErrNoAuthHeaderIncluded = errors.New("no authorization header included")
+
+// TestGetAPIKey tests the GetAPIKey function with various inputs
 func TestGetAPIKey(t *testing.T) {
-	// Define the test cases.
 	tests := []struct {
 		name        string
-		authHeader  string
-		wantAPIKey  string
-		wantError   error
+		headers     http.Header
+		expectedKey string
+		expectError bool
+		errorMsg    string
 	}{
 		{
-			name:       "valid API key",
-			authHeader: "ApiKey my-secret-key",
-			wantAPIKey: "my-secret-key",
-			wantError:  nil,
+			name: "valid ApiKey header",
+			headers: http.Header{
+				"Authorization": {"ApiKey secret-key-123"},
+			},
+			expectedKey: "secret-key-123",
+			expectError: false,
 		},
 		{
-			name:       "missing authorization header",
-			authHeader: "",
-			wantAPIKey: "",
-			wantError:  ErrNoAuthHeaderIncluded,
+			name:        "missing authorization header",
+			headers:     http.Header{},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    ErrNoAuthHeaderIncluded.Error(),
 		},
 		{
-			name:       "invalid authorization scheme",
-			authHeader: "Bearer my-secret-key",
-			wantAPIKey: "",
-			wantError:  errors.New("malformed authorization header"),
+			name: "empty authorization header value",
+			headers: http.Header{
+				"Authorization": {""},
+			},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    ErrNoAuthHeaderIncluded.Error(),
 		},
 		{
-			name:       "malformed authorization header",
-			authHeader: "ApiKey",
-			wantAPIKey: "",
-			wantError:  errors.New("malformed authorization header"),
+			name: "wrong prefix - Bearer",
+			headers: http.Header{
+				"Authorization": {"Bearer token123"},
+			},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    "malformed authorization header",
+		},
+		{
+			name: "wrong prefix - Basic",
+			headers: http.Header{
+				"Authorization": {"Basic dXNlcjpwYXNz"},
+			},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    "malformed authorization header",
+		},
+		{
+			name: "no space separator",
+			headers: http.Header{
+				"Authorization": {"ApiKeysecret123"},
+			},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    "malformed authorization header",
+		},
+		{
+			name: "ApiKey with lowercase",
+			headers: http.Header{
+				"Authorization": {"apikey secret456"},
+			},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    "malformed authorization header",
 		},
 	}
 
-	// Run each test case.
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Create HTTP headers and set Authorization if provided.
-			headers := http.Header{}
-			if tt.authHeader != "" {
-				headers.Set("Authorization", tt.authHeader)
-			}
+			result, err := GetAPIKey(tt.headers)
 
-			// Call the function being tested.
-			gotAPIKey, gotErr := GetAPIKey(headers)
-
-			// Check the returned API key.
-			if gotAPIKey != tt.wantAPIKey {
-				t.Errorf("GetAPIKey() API key = %q, want %q",
-					gotAPIKey, tt.wantAPIKey)
-			}
-
-			// Check whether the expected error was returned.
-			if tt.wantError == nil {
-				if gotErr != nil {
-					t.Errorf("GetAPIKey() error = %v, want nil", gotErr)
+			// Check error expectation
+			if tt.expectError {
+				if err == nil {
+					t.Errorf("expected error but got none")
+					return
 				}
-			} else if gotErr == nil || gotErr.Error() != tt.wantError.Error() {
-				t.Errorf("GetAPIKey() error = %v, want %v",
-					gotErr, tt.wantError)
+				if tt.errorMsg != "" && err.Error() != tt.errorMsg {
+					t.Errorf("expected error '%s', got '%s'", tt.errorMsg, err.Error())
+				}
+				return
+			}
+
+			// Check no error case
+			if err != nil {
+				t.Errorf("unexpected error: %v", err)
+				return
+			}
+
+			if result != tt.expectedKey {
+				t.Errorf("expected key '%s', got '%s'", tt.expectedKey, result)
 			}
 		})
 	}
 }
+
