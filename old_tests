@@ -1,0 +1,40 @@
+		{
+			name: "valid ApiKey header with spaces in key",
+			headers: http.Header{
+				"Authorization": {"ApiKey my secret key"},
+			},
+			expectedKey: "my secret key",
+			expectError: false,
+		},
+        {
+			name: "only ApiKey prefix, no key",
+			headers: http.Header{
+				"Authorization": {"ApiKey "},
+			},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    "malformed authorization header",
+		},
+        		{
+			name: "empty ApiKey key value",
+			headers: http.Header{
+				"Authorization": {"ApiKey "},
+			},
+			expectedKey: "",
+			expectError: true,
+			errorMsg:    "malformed authorization header",
+		},
+
+
+
+// BenchmarkGetAPIKey benchmarks the function
+func BenchmarkGetAPIKey(b *testing.B) {
+	headers := http.Header{
+		"Authorization": {"ApiKey benchmark-secret-key"},
+	}
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_, _ = GetAPIKey(headers)
+	}
+}
