@@ -1,4 +1,6 @@
-https://github.com/t984447/learn-cicd-starter/actions/workflows/ci.yml/badge.svg
+
+
+![vode test](https://github.com/t984447/learn-cicd-starter/actions/workflows/ci.yml/badge.svg)
 
 # learn-cicd-starter (Notely)
 
