@@ -9,9 +9,13 @@ jobs:
     name: Deploy
     runs-on: ubuntu-latest
   
+    permissions:
+        contents: 'read'
+        id-token: 'write'
+
     steps:
       - name: Check out code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Go
         uses: actions/setup-go@v6
@@ -20,3 +24,20 @@ jobs:
 
       - name: Build
         run: ./scripts/buildprod.sh
+
+      - name: Auth
+        uses: 'google-github-actions/auth@v3'
+        with:
+          workload_identity_provider: 'projects/291291285413/locations/global/workloadIdentityPools/github/providers/my-repo'
+          service_account:  cloud-run-deployer-822@notely-517721.iam.gserviceaccount.com
+
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v3'
+        with:
+          version: '>= 363.0.0'
+
+      - name: 'Use gcloud CLI'
+        run: 'gcloud info'
+
+      - name: 'Build and send'
+        run:  gcloud builds submit --tag europe-north2-docker.pkg.dev/notely-517721/notely-ar-repo/notely:latest .
